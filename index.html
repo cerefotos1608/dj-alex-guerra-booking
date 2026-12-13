@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DJ Alex Guerra | Reserva tu Fecha</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0e100f;
+            --bg-card: #161917;
+            --bg-card-hover: #1f2420;
+            --lime: #9eff00;
+            --lime-dark: #76c800;
+            --lime-gradient: linear-gradient(135deg, #a8ff1a 0%, #7acc00 100%);
+            --text-main: #ffffff;
+            --text-muted: #a1a8a3;
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --danger: #ff4d5a;
+            --warning: #ffb800;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #070807;
+            color: var(--text-main);
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-shell {
+            position: relative;
+            width: 100%;
+            max-width: 430px;
+            height: 100dvh;
+            max-height: 100dvh;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 85% 15%, rgba(158, 255, 0, 0.22) 0%, transparent 48%),
+                radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
+            background-size: 100% 100%, 10px 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 65px rgba(0, 0, 0, 0.95);
+        }
+
+        @media (min-width: 480px) {
+            .app-shell {
+                height: min(860px, 96dvh);
+                max-height: min(860px, 96dvh);
+                border-radius: 36px;
+                border: 1px solid rgba(158, 255, 0, 0.2);
+            }
+        }
+
+        /* CORTINA DE TRANSICIÓN: LOGO + RESERVANDO FECHA */
+        .curtain {
+            position: absolute;
+            inset: 0;
+            background-color: #090b0a;
+            background-image:
+                radial-gradient(circle at 50% 48%, rgba(158, 255, 0, 0.34) 0%, rgba(158, 255, 0, 0.08) 42%, rgba(9, 11, 10, 0.98) 78%),
+                linear-gradient(180deg, #0b0e0c 0%, #121811 50%, #090b0a 100%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 28px;
+            text-align: center;
+            transform: translateY(100%);
+            transition: transform 0.45s cubic-bezier(0.77, 0, 0.175, 1);
+            pointer-events: none;
+        }
+        .curtain.active {
+            transform: translateY(0%);
+            pointer-events: all;
+        }
+        .curtain.exit-up {
+            transform: translateY(-100%);
+        }
+        .curtain-box {
+            width: 100%;
+            max-width: 310px;
+            padding: 32px 22px;
+            border-radius: 24px;
+            background: rgba(17, 21, 18, 0.88);
+            border: 1.5px solid rgba(158, 255, 0, 0.45);
+            box-shadow: 0 0 45px rgba(158, 255, 0, 0.22), inset 0 0 25px rgba(158, 255, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .curtain-logo {
+            width: 225px;
+            max-width: 88%;
+            height: auto;
+            object-fit: contain;
+            mix-blend-mode: lighten;
+            filter: contrast(1.45) brightness(1.2);
+        }
+        .curtain-line {
+            width: 56px;
+            height: 3px;
+            border-radius: 99px;
+            background: var(--lime);
+            box-shadow: 0 0 12px rgba(158, 255, 0, 0.85);
+        }
+        .curtain-status {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 0.82rem;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--lime);
+        }
+
+        /* PANTALLA INTRO / SPLASH */
+        .splash {
+            position: absolute;
+            inset: 0;
+            background-color: #0b0d0b;
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+            overflow: hidden;
+            transition: transform 0.65s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.5s ease;
+        }
+        .splash-bg-photo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            opacity: 0.42;
+            filter: contrast(1.2) saturate(1.15);
+            z-index: 1;
+        }
+        .splash-gradient {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 75% 28%, rgba(158, 255, 0, 0.34) 0%, transparent 55%),
+                linear-gradient(180deg, rgba(11, 13, 11, 0.72) 0%, rgba(18, 26, 12, 0.48) 50%, rgba(11, 13, 11, 0.94) 100%);
+            z-index: 2;
+        }
+        .splash-content {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        .splash.hide {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .splash-logo {
+            width: 325px;
+            max-width: 92%;
+            height: auto;
+            object-fit: contain;
+            mix-blend-mode: lighten;
+            filter: contrast(1.45) brightness(1.2);
+            margin-bottom: 14px;
+            animation: zoomIn 0.8s ease-out;
+        }
+        .splash-tag {
+            display: inline-block;
+            background: var(--lime);
+            color: #0b0d0b;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.72rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            transform: skewX(-8deg);
+        }
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* HEADER FIJO SUPERIOR */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(14, 16, 15, 0.95);
+            z-index: 10;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .topbar-logo {
+            height: 38px;
+            max-width: 180px;
+            width: auto;
+            object-fit: contain;
+            mix-blend-mode: lighten;
+            filter: contrast(1.45) brightness(1.2);
+            cursor: pointer;
+        }
+        .topbar-nav {
+            display: flex;
+            gap: 12px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+        .topbar-nav span {
+            color: var(--text-muted);
+            cursor: pointer;
+            padding-bottom: 3px;
+            white-space: nowrap;
+        }
+        .topbar-nav span.active {
+            color: var(--lime);
+            border-bottom: 2px solid var(--lime);
+        }
+
+        /* CONTENIDO DE PANTALLAS */
+        .screen {
+            display: none;
+            flex: 1;
+            min-height: 0;
+            height: 100%;
+            flex-direction: column;
+            padding: 10px 16px 14px 16px;
+            overflow: hidden;
+            animation: fadeSlide 0.35s ease;
+        }
+        .screen.active {
+            display: flex;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* PORTADA HERO */
+        .hero-stage {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            border-radius: 22px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 72% 34%, rgba(158, 255, 0, 0.45) 0%, transparent 62%),
+                linear-gradient(180deg, #171b17 0%, #0b0d0b 100%);
+            border: 1px solid rgba(158, 255, 0, 0.28);
+            margin-bottom: 12px;
+            padding: 12px 14px 14px 14px;
+        }
+        .hero-lime-corner {
+            position: absolute;
+            top: -35px;
+            right: -35px;
+            width: 165px;
+            height: 165px;
+            background: var(--lime);
+            transform: rotate(22deg);
+            opacity: 0.2;
+            pointer-events: none;
+        }
+        .hero-bg-text {
+            position: absolute;
+            top: 14px;
+            left: -4px;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: clamp(3rem, 13vw, 4.4rem);
+            line-height: 0.9;
+            text-transform: uppercase;
+            color: rgba(158, 255, 0, 0.16);
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            user-select: none;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .hero-dj-img {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 410px;
+            height: 100%;
+            max-height: 62dvh;
+            margin: auto auto -10px auto;
+            object-fit: contain;
+            object-position: bottom center;
+            transform: scale(1.08);
+            transform-origin: bottom center;
+            filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.95));
+            animation: floatDj 4s ease-in-out infinite;
+        }
+        @keyframes floatDj {
+            0%, 100% { transform: scale(1.08) translateY(0px); }
+            50% { transform: scale(1.08) translateY(-5px); }
+        }
+        .hero-caption {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            text-align: left;
+            background: linear-gradient(180deg, transparent 0%, rgba(14, 16, 15, 0.92) 38%, rgba(14, 16, 15, 0.99) 100%);
+            padding: 18px 4px 2px 4px;
+            margin-top: -22px;
+            flex-shrink: 0;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: var(--lime);
+            color: #0b0d0b;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 0.66rem;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            padding: 4px 9px;
+            margin-bottom: 5px;
+            transform: skewX(-8deg);
+        }
+        .hero-title {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: clamp(1.55rem, 6.5vw, 2.05rem);
+            letter-spacing: -0.8px;
+            line-height: 1.02;
+        }
+
+        /* BARRA DE PROGRESO Y MINI HEADER */
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            margin-bottom: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 25%;
+            background: var(--lime);
+            transition: width 0.35s ease;
+        }
+        .step-label {
+            display: inline-block;
+            align-self: flex-start;
+            background: var(--lime);
+            color: #0b0d0b;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.65rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            transform: skewX(-8deg);
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .dj-mini-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--lime);
+            border-radius: 12px;
+            padding: 7px 11px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .dj-mini-info {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .dj-mini-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            object-fit: cover;
+            object-position: top;
+            background: #1b2416;
+            border: 1px solid rgba(158, 255, 0, 0.45);
+        }
+        .dj-mini-text small {
+            display: block;
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .dj-mini-text strong {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.82rem;
+            letter-spacing: -0.3px;
+        }
+        .dj-mini-back {
+            font-size: 0.7rem;
+            color: var(--lime);
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            background: none;
+            border: none;
+            width: auto;
+            padding: 4px 6px;
+        }
+
+        .section-heading {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: clamp(1.25rem, 5vw, 1.55rem);
+            letter-spacing: -0.7px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+            flex-shrink: 0;
+        }
+        .section-desc {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        /* PASO 1: EVENTOS */
+        .option-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-bottom: 10px;
+            flex: 1;
+            min-height: 0;
+            justify-content: space-between;
+        }
+        .option-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 13px;
+            padding: 9px 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-card:hover {
+            background: var(--bg-card-hover);
+        }
+        .option-card.selected {
+            border-color: var(--lime);
+            background: rgba(158, 255, 0, 0.12);
+            box-shadow: 0 0 18px rgba(158, 255, 0, 0.16);
+        }
+        .option-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .option-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(158, 255, 0, 0.14);
+            color: var(--lime);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+        .option-title {
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+        .option-sub {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+        .option-check {
+            width: 19px;
+            height: 19px;
+            border-radius: 4px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+        .option-card.selected .option-check {
+            background: var(--lime);
+            border-color: var(--lime);
+            color: #0b0d0b;
+        }
+
+        /* CALENDARIO DE DISPONIBILIDAD */
+        .calendar-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .cal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .cal-month-title {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            color: var(--lime);
+        }
+        .cal-nav-btns {
+            display: flex;
+            gap: 6px;
+        }
+        .cal-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
+            color: #ffffff;
+            border-radius: 7px;
+            padding: 3px 9px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .cal-weekdays, .cal-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            text-align: center;
+        }
+        .cal-weekdays span {
+            font-size: 0.6rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            padding-bottom: 2px;
+        }
+        .cal-day {
+            aspect-ratio: 1.25 / 1;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.04);
+            color: #e6eae7;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .cal-day.empty {
+            background: transparent;
+            cursor: default;
+        }
+        .cal-day.past {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+        .cal-day.booked {
+            background: rgba(255, 77, 90, 0.2);
+            border-color: rgba(255, 77, 90, 0.55);
+            color: #ff8a92;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+        .cal-day.pending-day {
+            background: rgba(255, 184, 0, 0.16);
+            border-color: rgba(255, 184, 0, 0.45);
+            color: #ffd05b;
+        }
+        .cal-day.selected-day {
+            background: var(--lime);
+            color: #0b0d0b;
+            font-weight: 900;
+            border-color: var(--lime);
+        }
+        .cal-legend {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 0.6rem;
+            color: var(--text-muted);
+        }
+        .cal-legend span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dot-ok { background: var(--lime); }
+        .dot-pend { background: var(--warning); }
+        .dot-busy { background: var(--danger); }
+
+        .field-box {
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .field-label {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #e4e8e5;
+            margin-bottom: 4px;
+        }
+        .modern-input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 11px;
+            border: 1.5px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .modern-input:focus {
+            border-color: var(--lime);
+        }
+
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+        .time-chip {
+            padding: 7px 5px;
+            border-radius: 9px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-subtle);
+            text-align: center;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .time-chip.selected {
+            background: var(--lime);
+            border-color: var(--lime);
+            color: #0b0d0b;
+        }
+
+        /* TICKET RESUMEN */
+        .vip-ticket {
+            background: linear-gradient(160deg, #1b2216 0%, #121412 100%);
+            border: 1.5px solid rgba(158, 255, 0, 0.45);
+            border-radius: 18px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+            flex-shrink: 0;
+        }
+        .vip-header {
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 12px 14px 0 16px;
+            background: radial-gradient(circle at 80% 20%, rgba(158, 255, 0, 0.28), transparent 70%);
+            border-bottom: 1px dashed rgba(158, 255, 0, 0.3);
+        }
+        .vip-header-left {
+            padding-bottom: 10px;
+        }
+        .vip-tag {
+            display: inline-block;
+            background: var(--lime);
+            color: #0b0d0b;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 2px 7px;
+            transform: skewX(-8deg);
+            margin-bottom: 4px;
+        }
+        .vip-dj-name {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.15rem;
+            letter-spacing: -0.5px;
+            line-height: 1.05;
+            margin-bottom: 4px;
+        }
+        .vip-big-time {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.75rem;
+            color: var(--lime);
+        }
+        .vip-dj-photo {
+            width: 105px;
+            height: 112px;
+            object-fit: cover;
+            object-position: top center;
+            flex-shrink: 0;
+        }
+        .vip-body {
+            padding: 10px 16px;
+        }
+        .vip-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.78rem;
+        }
+        .vip-row:last-child {
+            border-bottom: none;
+        }
+        .vip-row span {
+            color: var(--text-muted);
+        }
+        .vip-row strong {
+            color: #ffffff;
+            text-align: right;
+            max-width: 62%;
+        }
+
+        /* PANEL DEL DJ PARA AGREGAR, ACEPTAR, CANCELAR Y ELIMINAR */
+        .dj-add-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(158, 255, 0, 0.35);
+            border-radius: 14px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .dj-add-title {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            color: var(--lime);
+            margin-bottom: 7px;
+        }
+        .dj-add-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .dj-add-grid .full-span {
+            grid-column: 1 / -1;
+        }
+        .dj-add-input {
+            width: 100%;
+            padding: 7px 9px;
+            border-radius: 9px;
+            border: 1px solid var(--border-subtle);
+            background: #101311;
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 600;
+            outline: none;
+        }
+        .dj-add-input:focus {
+            border-color: var(--lime);
+        }
+        .btn-add-date {
+            margin-top: 7px;
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: none;
+            background: var(--lime-gradient);
+            color: #0b0d0b;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .dj-panel-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 2px;
+            margin-bottom: 8px;
+        }
+        .booking-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .booking-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .booking-date {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.8rem;
+            color: #ffffff;
+        }
+        .status-badge {
+            font-size: 0.6rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 99px;
+            letter-spacing: 0.5px;
+        }
+        .status-pendiente {
+            background: rgba(255, 184, 0, 0.18);
+            color: var(--warning);
+            border: 1px solid rgba(255, 184, 0, 0.45);
+        }
+        .status-aceptada {
+            background: rgba(158, 255, 0, 0.18);
+            color: var(--lime);
+            border: 1px solid rgba(158, 255, 0, 0.5);
+        }
+        .status-cancelada {
+            background: rgba(255, 77, 90, 0.18);
+            color: var(--danger);
+            border: 1px solid rgba(255, 77, 90, 0.45);
+        }
+        .booking-meta {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            line-height: 1.38;
+        }
+        .booking-meta strong {
+            color: #e6eae7;
+        }
+        .booking-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 2px;
+        }
+        .btn-accept, .btn-cancel, .btn-delete {
+            flex: 1;
+            padding: 7px 8px;
+            border-radius: 9px;
+            border: none;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-accept {
+            background: var(--lime);
+            color: #0b0d0b;
+        }
+        .btn-cancel {
+            background: rgba(255, 184, 0, 0.16);
+            color: #ffd05b;
+            border: 1px solid rgba(255, 184, 0, 0.4);
+        }
+        .btn-delete {
+            background: rgba(255, 77, 90, 0.16);
+            color: #ff7b85;
+            border: 1px solid rgba(255, 77, 90, 0.45);
+        }
+
+        .success-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: var(--lime);
+            color: #0b0d0b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin: 8px auto 10px auto;
+            transform: rotate(-4deg);
+            box-shadow: 0 0 28px rgba(158, 255, 0, 0.45);
+            flex-shrink: 0;
+        }
+        .success-title {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: -0.7px;
+            line-height: 1.05;
+            text-align: center;
+            margin-bottom: 4px;
+            flex-shrink: 0;
+        }
+        .success-sub {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .cta-btn {
+            margin-top: auto;
+            flex-shrink: 0;
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 14px;
+            background: var(--lime-gradient);
+            color: #0b0d0b;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.84rem;
+            letter-spacing: -0.3px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(158, 255, 0, 0.3);
+            transition: transform 0.15s, opacity 0.2s;
+            text-decoration: none;
+        }
+        .cta-btn:active {
+            transform: scale(0.98);
+        }
+        .ghost-btn {
+            margin-top: 6px;
+            flex-shrink: 0;
+            width: 100%;
+            padding: 9px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: #d4d8d5;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+
+    <div class="splash" id="splashScreen">
+        <img class="splash-bg-photo" src="https://drive.google.com/thumbnail?id=1ix9Dzgn7dU_Z5an8Adv6auAf4otvQ7RZ&sz=w800" alt="Fondo DJ Alex Guerra">
+        <div class="splash-gradient"></div>
+        <div class="splash-content">
+            <img class="splash-logo" src="https://drive.google.com/thumbnail?id=1lQJ5aDJyxi2r_tKbkWbMwc0rZedzoGun&sz=w800" alt="DJ Alex Guerra">
+            <div class="splash-tag">SHOWS • BOOKING</div>
+        </div>
+    </div>
+
+    <div class="curtain" id="curtain">
+        <div class="curtain-box">
+            <img class="curtain-logo" src="https://drive.google.com/thumbnail?id=1lQJ5aDJyxi2r_tKbkWbMwc0rZedzoGun&sz=w800" alt="DJ Alex Guerra">
+            <div class="curtain-line"></div>
+            <div class="curtain-status" id="curtainStatus">RESERVANDO FECHA...</div>
+        </div>
+    </div>
+
+    <header class="topbar">
+        <img class="topbar-logo" src="https://drive.google.com/thumbnail?id=1lQJ5aDJyxi2r_tKbkWbMwc0rZedzoGun&sz=w800" alt="DJ Alex Guerra">
+        <nav class="topbar-nav">
+            <span id="navInicio" class="active" onclick="irInicio()">Inicio</span>
+            <span id="navReserva" onclick="empezarReserva()">Reservar</span>
+        </nav>
+    </header>
+
+    <!-- PANTALLA 0: PORTADA -->
+    <section class="screen active" id="screen0">
+        <div class="hero-stage">
+            <div class="hero-lime-corner"></div>
+            <div class="hero-bg-text">SHOWS</div>
+            <img class="hero-dj-img" src="https://drive.google.com/thumbnail?id=1N2TYEk_IzmJJ5QgYLPne4jMPW1IEohfw&sz=w1000" alt="DJ Alex Guerra">
+            <div class="hero-caption">
+                <span class="hero-badge">⚡ Open Format • Crossover • Club</span>
+                <h1 class="hero-title">DJ ALEX GUERRA</h1>
+            </div>
+        </div>
+        <button class="cta-btn" onclick="empezarReserva()">
+            <span>Reservar fecha</span>
+            <span>→</span>
+        </button>
+    </section>
+
+    <!-- PANTALLA 1: EVENTO -->
+    <section class="screen" id="screen1">
+        <div class="progress-track"><div class="progress-fill" style="width: 25%;"></div></div>
+        <div class="step-label">Paso 1 / 4</div>
+
+        <div class="dj-mini-bar">
+            <div class="dj-mini-info">
+                <img class="dj-mini-avatar" src="https://drive.google.com/thumbnail?id=1N2TYEk_IzmJJ5QgYLPne4jMPW1IEohfw&sz=w300" alt="DJ">
+                <div class="dj-mini-text">
+                    <small>DJ Seleccionado</small>
+                    <strong>ALEX GUERRA</strong>
+                </div>
+            </div>
+            <button class="dj-mini-back" onclick="irInicio()">Inicio</button>
+        </div>
+
+        <h2 class="section-heading">Elige tu evento</h2>
+        <p class="section-desc">Selecciona el formato de fiesta para tu fecha</p>
+
+        <div class="option-list" id="eventoOptions">
+            <div class="option-card" onclick="seleccionarEvento(this, 'Evento Privado / Fiesta')">
+                <div class="option-left">
+                    <div class="option-icon">🎉</div>
+                    <div>
+                        <div class="option-title">Evento Privado / Fiesta</div>
+                        <div class="option-sub">Cumpleaños, reuniones y rumbas privadas</div>
+                    </div>
+                </div>
+                <div class="option-check">✓</div>
+            </div>
+
+            <div class="option-card" onclick="seleccionarEvento(this, 'Discoteca / Club')">
+                <div class="option-left">
+                    <div class="option-icon">🎧</div>
+                    <div>
+                        <div class="option-title">Discoteca / Club</div>
+                        <div class="option-sub">Set en vivo, animación y mezcla club</div>
+                    </div>
+                </div>
+                <div class="option-check">✓</div>
+            </div>
+
+            <div class="option-card" onclick="seleccionarEvento(this, 'Boda / 15 Años')">
+                <div class="option-left">
+                    <div class="option-icon">🥂</div>
+                    <div>
+                        <div class="option-title">Boda / 15 Años</div>
+                        <div class="option-sub">Protocolo, hora loca y pista encendida</div>
+                    </div>
+                </div>
+                <div class="option-check">✓</div>
+            </div>
+
+            <div class="option-card" onclick="seleccionarEvento(this, 'Evento Corporativo')">
+                <div class="option-left">
+                    <div class="option-icon">🏢</div>
+                    <div>
+                        <div class="option-title">Evento Corporativo</div>
+                        <div class="option-sub">Lanzamientos, marcas y celebraciones</div>
+                    </div>
+                </div>
+                <div class="option-check">✓</div>
+            </div>
+        </div>
+
+        <button class="cta-btn" onclick="irPaso(2)">
+            <span>Continuar</span>
+            <span>→</span>
+        </button>
+    </section>
+
+    <!-- PANTALLA 2: CALENDARIO DE DISPONIBILIDAD, HORA Y LUGAR -->
+    <section class="screen" id="screen2">
+        <div class="progress-track"><div class="progress-fill" style="width: 50%;"></div></div>
+        <div class="step-label">Paso 2 / 4</div>
+
+        <h2 class="section-heading">Disponibilidad y lugar</h2>
+        <p class="section-desc">Toca un día disponible en el calendario</p>
+
+        <div class="calendar-card">
+            <div class="cal-top">
+                <span class="cal-month-title" id="calMonthTitle">DICIEMBRE 2026</span>
+                <div class="cal-nav-btns">
+                    <button class="cal-btn" onclick="cambiarMes(-1)">‹</button>
+                    <button class="cal-btn" onclick="cambiarMes(1)">›</button>
+                </div>
+            </div>
+            <div class="cal-weekdays">
+                <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+            </div>
+            <div class="cal-days" id="calDays"></div>
+            <div class="cal-legend">
+                <span><i class="dot dot-ok"></i>Elegida</span>
+                <span><i class="dot dot-pend"></i>Pendiente</span>
+                <span><i class="dot dot-busy"></i>Ocupada</span>
+            </div>
+        </div>
+
+        <input type="hidden" id="fecha">
+
+        <div class="field-box">
+            <label class="field-label">Hora de inicio</label>
+            <div class="time-grid" id="timeGrid">
+                <div class="time-chip" onclick="seleccionarHora(this, '08:00 PM')">08:00 PM</div>
+                <div class="time-chip" onclick="seleccionarHora(this, '09:00 PM')">09:00 PM</div>
+                <div class="time-chip" onclick="seleccionarHora(this, '10:00 PM')">10:00 PM</div>
+                <div class="time-chip" onclick="seleccionarHora(this, '11:00 PM')">11:00 PM</div>
+                <div class="time-chip" onclick="seleccionarHora(this, '12:00 AM')">12:00 AM</div>
+                <div class="time-chip" onclick="seleccionarHora(this, 'Otro horario')">Otro</div>
+            </div>
+        </div>
+
+        <div class="field-box">
+            <label class="field-label" for="lugar">Lugar / Salón / Ciudad</label>
+            <input class="modern-input" type="text" id="lugar" placeholder="Ej. Salón Las Villas, Lechería">
+        </div>
+
+        <button class="cta-btn" onclick="irPaso(3)">
+            <span>Continuar</span>
+            <span>→</span>
+        </button>
+    </section>
+
+    <!-- PANTALLA 3: DATOS DEL CLIENTE -->
+    <section class="screen" id="screen3">
+        <div class="progress-track"><div class="progress-fill" style="width: 75%;"></div></div>
+        <div class="step-label">Paso 3 / 4</div>
+
+        <h2 class="section-heading">Tus datos</h2>
+        <p class="section-desc">Para enviarte la disponibilidad y cotización</p>
+
+        <div class="field-box">
+            <label class="field-label" for="cliente">¿Cómo te llamas?</label>
+            <input class="modern-input" type="text" id="cliente" placeholder="Ej. Carlos Pérez">
+        </div>
+
+        <div class="field-box">
+            <label class="field-label" for="telefono">Tu WhatsApp</label>
+            <input class="modern-input" type="tel" id="telefono" placeholder="Ej. 0414-1234567">
+        </div>
+
+        <button class="cta-btn" onclick="irPaso(4)">
+            <span>Revisar reserva</span>
+            <span>→</span>
+        </button>
+        <button class="ghost-btn" onclick="irPaso(2)">← Volver</button>
+    </section>
+
+    <!-- PANTALLA 4: REVISIÓN -->
+    <section class="screen" id="screen4">
+        <div class="progress-track"><div class="progress-fill" style="width: 100%;"></div></div>
+        <div class="step-label">Paso 4 / 4</div>
+
+        <h2 class="section-heading">Revisa tu reserva</h2>
+        <p class="section-desc">Verifica los detalles antes de confirmar</p>
+
+        <div class="vip-ticket">
+            <div class="vip-header">
+                <div class="vip-header-left">
+                    <div class="vip-tag">DJ BOOKING</div>
+                    <div class="vip-dj-name">ALEX GUERRA</div>
+                    <div class="vip-big-time" id="ticketHora">10:00 PM</div>
+                </div>
+                <img class="vip-dj-photo" src="https://drive.google.com/thumbnail?id=1N2TYEk_IzmJJ5QgYLPne4jMPW1IEohfw&sz=w500" alt="DJ Alex Guerra">
+            </div>
+            <div class="vip-body">
+                <div class="vip-row">
+                    <span>Fecha</span>
+                    <strong id="ticketFecha">-</strong>
+                </div>
+                <div class="vip-row">
+                    <span>Evento</span>
+                    <strong id="ticketEvento">-</strong>
+                </div>
+                <div class="vip-row">
+                    <span>Lugar</span>
+                    <strong id="ticketLugar">-</strong>
+                </div>
+                <div class="vip-row">
+                    <span>A nombre de</span>
+                    <strong id="ticketCliente">-</strong>
+                </div>
+                <div class="vip-row">
+                    <span>Contacto</span>
+                    <strong id="ticketTelefono">-</strong>
+                </div>
+            </div>
+        </div>
+
+        <button class="cta-btn" id="btnConfirmar" onclick="confirmarReserva()">
+            <span>Confirmar reserva</span>
+            <span>→</span>
+        </button>
+        <button class="ghost-btn" onclick="irPaso(3)">← Editar datos</button>
+    </section>
+
+    <!-- PANTALLA 5: ÉXITO -->
+    <section class="screen" id="screen5">
+        <div class="success-circle">✓</div>
+        <h2 class="success-title" id="successTitle">¡LISTO!</h2>
+        <p class="success-sub">Tu fecha quedó pendiente por aprobación del DJ.</p>
+
+        <div class="vip-ticket">
+            <div class="vip-body">
+                <div class="vip-row">
+                    <span>Estado</span>
+                    <strong>Pendiente de aprobación</strong>
+                </div>
+                <div class="vip-row">
+                    <span>Fecha y hora</span>
+                    <strong id="finalFechaHora">-</strong>
+                </div>
+                <div class="vip-row">
+                    <span>Evento</span>
+                    <strong id="finalEvento">-</strong>
+                </div>
+                <div class="vip-row">
+                    <span>Lugar</span>
+                    <strong id="finalLugar">-</strong>
+                </div>
+            </div>
+        </div>
+
+        <a id="btnWhatsAppReserva" class="cta-btn" href="#" target="_blank" rel="noopener noreferrer" style="margin-bottom: 2px;">
+            <span>Confirmar por WhatsApp</span>
+            <span>→</span>
+        </a>
+
+        <button class="ghost-btn" onclick="irInicio()">
+            <span>Volver al inicio</span>
+        </button>
+    </section>
+
+    <!-- PANTALLA 6: PANEL PRIVADO DEL DJ -->
+    <section class="screen" id="screen6">
+        <div class="step-label">Acceso Privado</div>
+        <h2 class="section-heading">Panel del DJ</h2>
+        <p class="section-desc" id="djPanelDesc">Ingresa tu clave para gestionar fechas</p>
+
+        <div id="djLoginBox" class="field-box">
+            <label class="field-label" for="djPinInput">Clave del DJ</label>
+            <input class="modern-input" type="password" id="djPinInput" placeholder="••••">
+            <button class="cta-btn" style="margin-top: 12px;" onclick="iniciarSesionDJ()">
+                <span>Entrar al panel</span>
+                <span>→</span>
+            </button>
+        </div>
+
+        <div id="djManageArea" style="display: none; flex: 1; min-height: 0; flex-direction: column;">
+            <div class="dj-add-card">
+                <div class="dj-add-title">+ Agregar / bloquear fecha</div>
+                <div class="dj-add-grid">
+                    <input class="dj-add-input" type="date" id="djNuevaFecha">
+                    <input class="dj-add-input" type="text" id="djNuevaHora" placeholder="Hora (ej. 09:00 PM)">
+                    <input class="dj-add-input" type="text" id="djNuevoEvento" placeholder="Evento (ej. Show / Bloqueo)">
+                    <input class="dj-add-input" type="text" id="djNuevoLugar" placeholder="Lugar / Ciudad">
+                    <select class="dj-add-input full-span" id="djNuevoEstado">
+                        <option value="aceptada">Estado: Aceptada (Ocupa fecha)</option>
+                        <option value="pendiente">Estado: Pendiente</option>
+                    </select>
+                </div>
+                <button class="btn-add-date" onclick="agregarFechaDJ()">Guardar fecha en agenda</button>
+            </div>
+
+            <div class="dj-panel-list" id="djBookingsList"></div>
+        </div>
+
+        <button class="ghost-btn" onclick="cerrarPanelDJ()">← Volver al inicio</button>
+    </section>
+
+</div>
+
+<script>
+    const WHATSAPP_BOOKING = '584248701904';
+
+    const reserva = {
+        evento: '',
+        fecha: '',
+        hora: '',
+        lugar: '',
+        cliente: '',
+        telefono: ''
+    };
+
+    let reservasGuardadas = [];
+    let reservasDJ = [];
+    let pinDJ = '';
+    let toquesLogo = 0;
+    let mesActual = new Date();
+    mesActual.setDate(1);
+
+    const mesesNombres = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    window.addEventListener('load', async () => {
+        await cargarDisponibilidad();
+        renderCalendario();
+
+        const params = new URLSearchParams(window.location.search);
+        const esAccesoDJ = params.get('dj') === '1' || window.location.hash === '#dj';
+
+        setTimeout(() => {
+            document.getElementById('splashScreen').classList.add('hide');
+            if (esAccesoDJ) {
+                mostrarPantalla(6);
+            }
+        }, esAccesoDJ ? 400 : 1800);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const logoTop = document.querySelector('.topbar-logo');
+        if (logoTop) {
+            logoTop.addEventListener('click', () => {
+                toquesLogo++;
+                clearTimeout(window._resetLogoTimer);
+                window._resetLogoTimer = setTimeout(() => { toquesLogo = 0; }, 1500);
+                if (toquesLogo >= 5) {
+                    toquesLogo = 0;
+                    mostrarPantalla(6);
+                }
+            });
+        }
+    });
+
+    function construirEnlaceWhatsApp(datosReserva) {
+        const lugarLimpio = (datosReserva.lugar || '').trim();
+        const lugarFormateado = lugarLimpio
+            ? lugarLimpio.charAt(0).toUpperCase() + lugarLimpio.slice(1)
+            : '';
+
+        const clienteLimpio = (datosReserva.cliente || '').trim();
+        const clienteFormateado = clienteLimpio
+            ? clienteLimpio.charAt(0).toUpperCase() + clienteLimpio.slice(1)
+            : '';
+
+        const texto = [
+            '*🎧 SOLICITUD DE RESERVA — DJ ALEX GUERRA*',
+            '━━━━━━━━━━━━━━━━━━━━',
+            `*🎉 Evento:* ${datosReserva.evento}`,
+            `*📅 Fecha:* ${datosReserva.fecha}`,
+            `*⏰ Hora:* ${datosReserva.hora}`,
+            `*📍 Lugar:* ${lugarFormateado}`,
+            `*👤 Cliente:* ${clienteFormateado}`,
+            `*📲 WhatsApp:* ${datosReserva.telefono}`,
+            '━━━━━━━━━━━━━━━━━━━━',
+            '_Enviado desde la app de booking. Quedo atento a la confirmación._'
+        ].join('\n');
+
+        return `https://wa.me/${WHATSAPP_BOOKING}?text=${encodeURIComponent(texto)}`;
+    }
+
+    async function cargarDisponibilidad() {
+        try {
+            const res = await fetch('/disponibilidad');
+            if (res.ok) {
+                reservasGuardadas = await res.json();
+                renderCalendario();
+            }
+        } catch (e) {
+            reservasGuardadas = [];
+        }
+    }
+
+    function lanzarCortina(callback, textoEstado = 'RESERVANDO FECHA...') {
+        const curtain = document.getElementById('curtain');
+        document.getElementById('curtainStatus').innerText = textoEstado;
+
+        curtain.classList.remove('exit-up');
+        curtain.classList.add('active');
+
+        setTimeout(() => {
+            if (callback) callback();
+            curtain.classList.add('exit-up');
+            setTimeout(() => {
+                curtain.classList.remove('active', 'exit-up');
+            }, 450);
+        }, 2000);
+    }
+
+    function setNavActiva(clave) {
+        document.getElementById('navInicio').classList.toggle('active', clave === 'inicio');
+        document.getElementById('navReserva').classList.toggle('active', clave === 'reserva');
+    }
+
+    function mostrarPantalla(num) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen' + num).classList.add('active');
+
+        if (num === 0) setNavActiva('inicio');
+        else if (num >= 1 && num <= 5) setNavActiva('reserva');
+        else setNavActiva('');
+    }
+
+    function irInicio() {
+        mostrarPantalla(0);
+    }
+
+    function empezarReserva() {
+        lanzarCortina(() => {
+            cargarDisponibilidad();
+            mostrarPantalla(1);
+        }, 'RESERVANDO FECHA...');
+    }
+
+    function cerrarPanelDJ() {
+        pinDJ = '';
+        reservasDJ = [];
+        document.getElementById('djPinInput').value = '';
+        document.getElementById('djLoginBox').style.display = 'block';
+        document.getElementById('djManageArea').style.display = 'none';
+        document.getElementById('djPanelDesc').innerText = 'Ingresa tu clave para gestionar fechas';
+        irInicio();
+    }
+
+    async function refrescarReservasDJ() {
+        const refresh = await fetch('/dj/reservas', {
+            headers: { 'x-dj-pin': pinDJ }
+        });
+        const data = await refresh.json();
+        reservasDJ = data.reservas || [];
+        renderPanelDJ();
+        await cargarDisponibilidad();
+    }
+
+    async function iniciarSesionDJ() {
+        const inputPin = document.getElementById('djPinInput').value.trim();
+        if (!inputPin) {
+            alert('Escribe tu clave del DJ.');
+            return;
+        }
+
+        try {
+            const res = await fetch('/dj/reservas', {
+                headers: { 'x-dj-pin': inputPin }
+            });
+
+            if (!res.ok) {
+                alert('Clave incorrecta.');
+                return;
+            }
+
+            const data = await res.json();
+            pinDJ = inputPin;
+            reservasDJ = data.reservas || [];
+
+            document.getElementById('djLoginBox').style.display = 'none';
+            document.getElementById('djManageArea').style.display = 'flex';
+            document.getElementById('djPanelDesc').innerText = 'Agrega, acepta, cancela o elimina fechas';
+            renderPanelDJ();
+        } catch (err) {
+            alert('Error conectando con el servidor.');
+        }
+    }
+
+    async function agregarFechaDJ() {
+        if (!pinDJ) return;
+
+        const fechaVal = document.getElementById('djNuevaFecha').value;
+        const horaVal = document.getElementById('djNuevaHora').value.trim();
+        const eventoVal = document.getElementById('djNuevoEvento').value.trim();
+        const lugarVal = document.getElementById('djNuevoLugar').value.trim();
+        const estadoVal = document.getElementById('djNuevoEstado').value;
+
+        if (!fechaVal) {
+            alert('Selecciona una fecha para agregar.');
+            return;
+        }
+
+        try {
+            const res = await fetch('/dj/reservas', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-dj-pin': pinDJ
+                },
+                body: JSON.stringify({
+                    fecha: fechaVal,
+                    hora: horaVal || 'Por definir',
+                    evento: eventoVal || 'Fecha bloqueada / Show directo',
+                    lugar: lugarVal || 'Agenda DJ',
+                    cliente: 'DJ Alex Guerra',
+                    telefono: '-',
+                    estado: estadoVal
+                })
+            });
+
+            if (!res.ok) throw new Error('No se pudo agregar la fecha');
+
+            document.getElementById('djNuevaFecha').value = '';
+            document.getElementById('djNuevaHora').value = '';
+            document.getElementById('djNuevoEvento').value = '';
+            document.getElementById('djNuevoLugar').value = '';
+
+            await refrescarReservasDJ();
+        } catch (err) {
+            alert('No se pudo agregar la fecha.');
+        }
+    }
+
+    function renderPanelDJ() {
+        const cont = document.getElementById('djBookingsList');
+        if (!reservasDJ.length) {
+            cont.innerHTML = `<p class="section-desc">Aún no hay fechas registradas en la agenda.</p>`;
+            return;
+        }
+
+        const ordenadas = [...reservasDJ].sort((a, b) => b.id - a.id);
+
+        cont.innerHTML = ordenadas.map(item => {
+            const estado = item.estado || 'pendiente';
+            const badgeClase =
+                estado === 'aceptada' ? 'status-aceptada' :
+                estado === 'cancelada' ? 'status-cancelada' : 'status-pendiente';
+
+            return `
+                <div class="booking-card">
+                    <div class="booking-top">
+                        <span class="booking-date">${item.fecha || '-'} • ${item.hora || ''}</span>
+                        <span class="status-badge ${badgeClase}">${estado}</span>
+                    </div>
+                    <div class="booking-meta">
+                        <strong>${item.evento || 'Evento'}</strong> — ${item.lugar || '-'}<br>
+                        Cliente: <strong>${item.cliente || '-'}</strong> (${item.telefono || '-'})
+                    </div>
+                    <div class="booking-actions">
+                        <button class="btn-accept" onclick="actualizarEstadoReserva(${item.id}, 'aceptada')">Aceptar</button>
+                        <button class="btn-cancel" onclick="actualizarEstadoReserva(${item.id}, 'cancelada')">Cancelar</button>
+                        <button class="btn-delete" onclick="eliminarReservaDJ(${item.id})">Eliminar</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function actualizarEstadoReserva(id, nuevoEstado) {
+        if (!pinDJ) return;
+        try {
+            const res = await fetch(`/dj/reservas/${id}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-dj-pin': pinDJ
+                },
+                body: JSON.stringify({ estado: nuevoEstado })
+            });
+            if (!res.ok) throw new Error('No se pudo actualizar');
+            await refrescarReservasDJ();
+        } catch (err) {
+            alert('No se pudo actualizar el estado de la reserva.');
+        }
+    }
+
+    async function eliminarReservaDJ(id) {
+        if (!pinDJ) return;
+        const confirmar = confirm('¿Eliminar esta fecha/reserva de forma permanente?');
+        if (!confirmar) return;
+
+        try {
+            const res = await fetch(`/dj/reservas/${id}`, {
+                method: 'DELETE',
+                headers: { 'x-dj-pin': pinDJ }
+            });
+            if (!res.ok) throw new Error('No se pudo eliminar');
+            await refrescarReservasDJ();
+        } catch (err) {
+            alert('No se pudo eliminar la reserva.');
+        }
+    }
+
+    function seleccionarEvento(el, valor) {
+        document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        reserva.evento = valor;
+    }
+
+    function seleccionarHora(el, valor) {
+        document.querySelectorAll('.time-chip').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        reserva.hora = valor;
+    }
+
+    function cambiarMes(delta) {
+        mesActual.setMonth(mesActual.getMonth() + delta);
+        renderCalendario();
+    }
+
+    function formatoISO(year, month, day) {
+        const m = String(month + 1).padStart(2, '0');
+        const d = String(day).padStart(2, '0');
+        return `${year}-${m}-${d}`;
+    }
+
+    function renderCalendario() {
+        const calDays = document.getElementById('calDays');
+        if (!calDays) return;
+
+        const year = mesActual.getFullYear();
+        const month = mesActual.getMonth();
+        document.getElementById('calMonthTitle').innerText = `${mesesNombres[month]} ${year}`;
+
+        const primerDiaSemana = (new Date(year, month, 1).getDay() + 6) % 7;
+        const totalDias = new Date(year, month + 1, 0).getDate();
+
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+
+        const fechasAceptadas = new Set(
+            reservasGuardadas.filter(r => r.estado === 'aceptada').map(r => r.fecha)
+        );
+        const fechasPendientes = new Set(
+            reservasGuardadas.filter(r => r.estado === 'pendiente').map(r => r.fecha)
+        );
+
+        let html = '';
+        for (let i = 0; i < primerDiaSemana; i++) {
+            html += `<div class="cal-day empty"></div>`;
+        }
+
+        for (let dia = 1; dia <= totalDias; dia++) {
+            const iso = formatoISO(year, month, dia);
+            const fechaObj = new Date(year, month, dia);
+            const esPasada = fechaObj < hoy;
+            const esOcupada = fechasAceptadas.has(iso);
+            const esPendiente = fechasPendientes.has(iso);
+            const esSeleccionada = reserva.fecha === iso;
+
+            let clases = 'cal-day';
+            if (esPasada) clases += ' past';
+            else if (esOcupada) clases += ' booked';
+            else if (esSeleccionada) clases += ' selected-day';
+            else if (esPendiente) clases += ' pending-day';
+
+            const clickAttr = (!esPasada && !esOcupada) ? `onclick="elegirFechaCalendario('${iso}')"` : '';
+            html += `<div class="${clases}" ${clickAttr}>${dia}</div>`;
+        }
+
+        calDays.innerHTML = html;
+    }
+
+    function elegirFechaCalendario(iso) {
+        reserva.fecha = iso;
+        document.getElementById('fecha').value = iso;
+        renderCalendario();
+    }
+
+    function irPaso(paso) {
+        if (paso === 2) {
+            if (!reserva.evento) {
+                alert('Selecciona primero el tipo de evento.');
+                return;
+            }
+            renderCalendario();
+        }
+
+        if (paso === 3) {
+            const fechaVal = reserva.fecha || document.getElementById('fecha').value;
+            const lugarVal = document.getElementById('lugar').value.trim();
+            if (!fechaVal || !reserva.hora || !lugarVal) {
+                alert('Selecciona una fecha en el calendario, la hora y el lugar.');
+                return;
+            }
+            reserva.fecha = fechaVal;
+            reserva.lugar = lugarVal;
+        }
+
+        if (paso === 4) {
+            const clienteVal = document.getElementById('cliente').value.trim();
+            const telVal = document.getElementById('telefono').value.trim();
+            if (!clienteVal || !telVal) {
+                alert('Escribe tu nombre y tu WhatsApp.');
+                return;
+            }
+            reserva.cliente = clienteVal;
+            reserva.telefono = telVal;
+
+            document.getElementById('ticketHora').innerText = reserva.hora;
+            document.getElementById('ticketFecha').innerText = reserva.fecha;
+            document.getElementById('ticketEvento').innerText = reserva.evento;
+            document.getElementById('ticketLugar').innerText = reserva.lugar;
+            document.getElementById('ticketCliente').innerText = reserva.cliente;
+            document.getElementById('ticketTelefono').innerText = reserva.telefono;
+        }
+
+        mostrarPantalla(paso);
+    }
+
+    async function confirmarReserva() {
+        const btn = document.getElementById('btnConfirmar');
+        btn.innerHTML = '<span>Confirmando...</span>';
+        btn.disabled = true;
+
+        try {
+            const respuesta = await fetch('/reservas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(reserva)
+            });
+
+            if (!respuesta.ok) throw new Error('Error en respuesta del servidor');
+            await respuesta.json();
+            await cargarDisponibilidad();
+
+            const primerNombre = reserva.cliente.split(' ')[0].toUpperCase();
+            document.getElementById('successTitle').innerText = '¡LISTO, ' + primerNombre + '!';
+            document.getElementById('finalFechaHora').innerText = reserva.fecha + ' • ' + reserva.hora;
+            document.getElementById('finalEvento').innerText = reserva.evento;
+            document.getElementById('finalLugar').innerText = reserva.lugar;
+            document.getElementById('btnWhatsAppReserva').href = construirEnlaceWhatsApp(reserva);
+
+            lanzarCortina(() => {
+                mostrarPantalla(5);
+                btn.innerHTML = '<span>Confirmar reserva</span><span>→</span>';
+                btn.disabled = false;
+            }, 'RESERVANDO FECHA...');
+
+        } catch (error) {
+            alert('❌ Error conectando con el servidor. Verifica que node server.js esté abierto.');
+            btn.innerHTML = '<span>Confirmar reserva</span><span>→</span>';
+            btn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
