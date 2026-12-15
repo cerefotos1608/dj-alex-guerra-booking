@@ -1,30 +1,22 @@
 const express = require('express');
-const fs = require('fs');
 const path = require('path');
+const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
-const PORT = 3000;
-const ARCHIVO_RESERVAS = path.join(__dirname, 'reservas.json');
+const PORT = process.env.PORT || 3000;
 const CLAVE_DJ = process.env.DJ_PIN || '1010';
+
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_KEY;
+
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+    console.warn('⚠️ Faltan SUPABASE_URL o SUPABASE_KEY en las variables de entorno.');
+}
+
+const supabase = createClient(SUPABASE_URL || '', SUPABASE_KEY || '');
 
 app.use(express.json());
 app.use(express.static(__dirname));
-
-function leerReservas() {
-    if (!fs.existsSync(ARCHIVO_RESERVAS)) {
-        return [];
-    }
-    try {
-        const data = fs.readFileSync(ARCHIVO_RESERVAS, 'utf8');
-        return JSON.parse(data || '[]');
-    } catch (err) {
-        return [];
-    }
-}
-
-function guardarReservas(lista) {
-    fs.writeFileSync(ARCHIVO_RESERVAS, JSON.stringify(lista, null, 2), 'utf8');
-}
 
 function verificarClaveDJ(req, res, next) {
     const claveRecibida = req.headers['x-dj-pin'];
@@ -34,133 +26,191 @@ function verificarClaveDJ(req, res, next) {
     next();
 }
 
-// Público: solo fechas ocupadas o pendientes para pintar el calendario del cliente
-app.get('/disponibilidad', (req, res) => {
-    const reservas = leerReservas();
-    const fechas = reservas
-        .filter(r => r.estado === 'aceptada' || r.estado === 'pendiente')
-        .map(r => ({ fecha: r.fecha, estado: r.estado }));
-    res.json(fechas);
+// Público: fechas aceptadas o pendientes para el calendario del cliente
+app.get('/disponibilidad', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('reservas')
+            .select('fecha, estado')
+            .in('estado', ['aceptada', 'pendiente']);
+
+        if (error) throw error;
+        res.json(data || []);
+    } catch (err) {
+        console.error('Error en /disponibilidad:', err.message);
+        res.status(500).json({ ok: false, mensaje: 'Error consultando disponibilidad' });
+    }
 });
 
 // Público: crear nueva reserva (queda en 'pendiente')
-app.post('/reservas', (req, res) => {
-    const { evento, fecha, hora, lugar, cliente, telefono } = req.body;
+app.post('/reservas', async (req, res) => {
+    try {
+        const { evento, fecha, hora, lugar, cliente, telefono } = req.body;
 
-    if (!evento || !fecha || !hora || !lugar || !cliente || !telefono) {
-        return res.status(400).json({ ok: false, mensaje: 'Faltan datos de la reserva' });
-    }
-
-    const reservas = leerReservas();
-    const yaOcupada = reservas.some(r => r.fecha === fecha && r.estado === 'aceptada');
-    if (yaOcupada) {
-        return res.status(409).json({ ok: false, mensaje: 'Esa fecha ya está ocupada' });
-    }
-
-    const nuevaReserva = {
-        id: Date.now(),
-        evento,
-        fecha,
-        hora,
-        lugar,
-        cliente,
-        telefono,
-        estado: 'pendiente',
-        creadoEn: new Date().toISOString()
-    };
-
-    reservas.push(nuevaReserva);
-    guardarReservas(reservas);
-
-    console.log('✅ Nueva reserva recibida:', nuevaReserva);
-    res.status(201).json({
-        ok: true,
-        mensaje: 'Reserva guardada correctamente',
-        reserva: {
-            id: nuevaReserva.id,
-            evento: nuevaReserva.evento,
-            fecha: nuevaReserva.fecha,
-            hora: nuevaReserva.hora,
-            lugar: nuevaReserva.lugar,
-            estado: nuevaReserva.estado
+        if (!evento || !fecha || !hora || !lugar || !cliente || !telefono) {
+            return res.status(400).json({ ok: false, mensaje: 'Faltan datos de la reserva' });
         }
-    });
-});
 
-// Privado (DJ): listar todas las reservas con datos del cliente
-app.get('/dj/reservas', verificarClaveDJ, (req, res) => {
-    res.json({ ok: true, reservas: leerReservas() });
-});
+        const { data: ocupadas, error: errCheck } = await supabase
+            .from('reservas')
+            .select('id')
+            .eq('fecha', fecha)
+            .eq('estado', 'aceptada');
 
-// Privado (DJ): agregar manualmente una fecha bloqueada/reservada
-app.post('/dj/reservas', verificarClaveDJ, (req, res) => {
-    const { evento, fecha, hora, lugar, cliente, telefono, estado } = req.body;
+        if (errCheck) throw errCheck;
+        if (ocupadas && ocupadas.length > 0) {
+            return res.status(409).json({ ok: false, mensaje: 'Esa fecha ya está ocupada' });
+        }
 
-    if (!fecha) {
-        return res.status(400).json({ ok: false, mensaje: 'La fecha es obligatoria' });
+        const nuevaReserva = {
+            evento,
+            fecha,
+            hora,
+            lugar,
+            cliente,
+            telefono,
+            estado: 'pendiente',
+            creado_en: new Date().toISOString()
+        };
+
+        const { data, error } = await supabase
+            .from('reservas')
+            .insert([nuevaReserva])
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        console.log('✅ Nueva reserva guardada en Supabase:', data);
+        res.status(201).json({
+            ok: true,
+            mensaje: 'Reserva guardada correctamente',
+            reserva: {
+                id: data.id,
+                evento: data.evento,
+                fecha: data.fecha,
+                hora: data.hora,
+                lugar: data.lugar,
+                estado: data.estado
+            }
+        });
+    } catch (err) {
+        console.error('Error en POST /reservas:', err.message);
+        res.status(500).json({ ok: false, mensaje: 'Error guardando la reserva' });
     }
+});
 
-    const estadoFinal = ['aceptada', 'pendiente', 'cancelada'].includes(estado) ? estado : 'aceptada';
-    const reservas = leerReservas();
+// Privado (DJ): listar todas las reservas
+app.get('/dj/reservas', verificarClaveDJ, async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('reservas')
+            .select('*')
+            .order('id', { ascending: false });
 
-    const nuevaReserva = {
-        id: Date.now(),
-        evento: (evento || '').trim() || 'Fecha bloqueada / Show directo',
-        fecha,
-        hora: (hora || '').trim() || 'Por definir',
-        lugar: (lugar || '').trim() || 'Agenda DJ',
-        cliente: (cliente || '').trim() || 'DJ Alex Guerra',
-        telefono: (telefono || '').trim() || '-',
-        estado: estadoFinal,
-        creadoEn: new Date().toISOString()
-    };
+        if (error) throw error;
+        res.json({ ok: true, reservas: data || [] });
+    } catch (err) {
+        console.error('Error en GET /dj/reservas:', err.message);
+        res.status(500).json({ ok: false, mensaje: 'Error cargando reservas' });
+    }
+});
 
-    reservas.push(nuevaReserva);
-    guardarReservas(reservas);
+// Privado (DJ): agregar manualmente fecha bloqueada/reservada
+app.post('/dj/reservas', verificarClaveDJ, async (req, res) => {
+    try {
+        const { evento, fecha, hora, lugar, cliente, telefono, estado } = req.body;
 
-    console.log('📌 Fecha agregada desde el panel del DJ:', nuevaReserva);
-    res.status(201).json({ ok: true, reserva: nuevaReserva });
+        if (!fecha) {
+            return res.status(400).json({ ok: false, mensaje: 'La fecha es obligatoria' });
+        }
+
+        const estadoFinal = ['aceptada', 'pendiente', 'cancelada'].includes(estado) ? estado : 'aceptada';
+
+        const registro = {
+            evento: (evento || '').trim() || 'Fecha bloqueada / Show directo',
+            fecha,
+            hora: (hora || '').trim() || 'Por definir',
+            lugar: (lugar || '').trim() || 'Agenda DJ',
+            cliente: (cliente || '').trim() || 'DJ Alex Guerra',
+            telefono: (telefono || '').trim() || '-',
+            estado: estadoFinal,
+            creado_en: new Date().toISOString()
+        };
+
+        const { data, error } = await supabase
+            .from('reservas')
+            .insert([registro])
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        console.log('📌 Fecha agregada en Supabase desde panel DJ:', data);
+        res.status(201).json({ ok: true, reserva: data });
+    } catch (err) {
+        console.error('Error en POST /dj/reservas:', err.message);
+        res.status(500).json({ ok: false, mensaje: 'Error agregando la fecha' });
+    }
 });
 
 // Privado (DJ): aceptar o cancelar una reserva
-app.patch('/dj/reservas/:id', verificarClaveDJ, (req, res) => {
-    const idNum = Number(req.params.id);
-    const { estado } = req.body;
+app.patch('/dj/reservas/:id', verificarClaveDJ, async (req, res) => {
+    try {
+        const idNum = Number(req.params.id);
+        const { estado } = req.body;
 
-    if (!['aceptada', 'cancelada', 'pendiente'].includes(estado)) {
-        return res.status(400).json({ ok: false, mensaje: 'Estado no válido' });
+        if (!['aceptada', 'cancelada', 'pendiente'].includes(estado)) {
+            return res.status(400).json({ ok: false, mensaje: 'Estado no válido' });
+        }
+
+        const { data, error } = await supabase
+            .from('reservas')
+            .update({
+                estado,
+                actualizado_en: new Date().toISOString()
+            })
+            .eq('id', idNum)
+            .select()
+            .single();
+
+        if (error) throw error;
+        if (!data) {
+            return res.status(404).json({ ok: false, mensaje: 'Reserva no encontrada' });
+        }
+
+        console.log(`🎧 Reserva ${idNum} marcada como ${estado}`);
+        res.json({ ok: true, reserva: data });
+    } catch (err) {
+        console.error('Error en PATCH /dj/reservas/:id:', err.message);
+        res.status(500).json({ ok: false, mensaje: 'Error actualizando reserva' });
     }
-
-    const reservas = leerReservas();
-    const index = reservas.findIndex(r => Number(r.id) === idNum);
-
-    if (index === -1) {
-        return res.status(404).json({ ok: false, mensaje: 'Reserva no encontrada' });
-    }
-
-    reservas[index].estado = estado;
-    reservas[index].actualizadoEn = new Date().toISOString();
-    guardarReservas(reservas);
-
-    console.log(`🎧 Reserva ${idNum} marcada como ${estado}`);
-    res.json({ ok: true, reserva: reservas[index] });
 });
 
-// Privado (DJ): eliminar definitivamente un registro de reserva/fecha
-app.delete('/dj/reservas/:id', verificarClaveDJ, (req, res) => {
-    const idNum = Number(req.params.id);
-    const reservas = leerReservas();
-    const filtradas = reservas.filter(r => Number(r.id) !== idNum);
+// Privado (DJ): eliminar definitivamente un registro
+app.delete('/dj/reservas/:id', verificarClaveDJ, async (req, res) => {
+    try {
+        const idNum = Number(req.params.id);
 
-    if (filtradas.length === reservas.length) {
-        return res.status(404).json({ ok: false, mensaje: 'Reserva no encontrada' });
+        const { data, error } = await supabase
+            .from('reservas')
+            .delete()
+            .eq('id', idNum)
+            .select();
+
+        if (error) throw error;
+        if (!data || data.length === 0) {
+            return res.status(404).json({ ok: false, mensaje: 'Reserva no encontrada' });
+        }
+
+        console.log(`🗑️ Reserva ${idNum} eliminada de Supabase`);
+        res.json({ ok: true, mensaje: 'Reserva eliminada' });
+    } catch (err) {
+        console.error('Error en DELETE /dj/reservas/:id:', err.message);
+        res.status(500).json({ ok: false, mensaje: 'Error eliminando reserva' });
     }
-
-    guardarReservas(filtradas);
-    console.log(`🗑️ Reserva ${idNum} eliminada por el DJ`);
-    res.json({ ok: true, mensaje: 'Reserva eliminada' });
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🎧 Servidor DJ Alex Guerra activo en http://localhost:${PORT}`);
+    console.log(`🎧 Servidor DJ Alex Guerra activo en puerto ${PORT}`);
 });
